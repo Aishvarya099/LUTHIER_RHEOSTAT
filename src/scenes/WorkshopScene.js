@@ -59,6 +59,8 @@ export class WorkshopScene extends Phaser.Scene {
     this.elapsedObstacleSec = 0;
     this.transitionScheduled = false;
     this.isBriefingActive = true;
+    this.isPaused = false;
+    this.pauseElements = [];
   }
 
   create(data = {}) {
@@ -69,11 +71,13 @@ export class WorkshopScene extends Phaser.Scene {
     this.obstacles = [];
     this.beltChevrons = [];
     this.briefingElements = [];
+    this.pauseElements = [];
     this.nextCarriageSeq = 1;
     this.spawnTimerMs = 2600;
     this.elapsedObstacleSec = 0;
     this.transitionScheduled = false;
     this.isBriefingActive = !data.skipBriefing;
+    this.isPaused = false;
 
     this.drawWorkshopEnvironment();
 
@@ -697,8 +701,11 @@ export class WorkshopScene extends Phaser.Scene {
     kb.on('keydown-R', () => {
       this.restartCurrentLevel(true);
     });
+    kb.on('keydown-P', () => {
+      this.togglePause();
+    });
     kb.on('keydown-ESC', () => {
-      this.scene.start(SCENE_KEYS.TITLE);
+      this.togglePause();
     });
   }
 
@@ -837,7 +844,7 @@ export class WorkshopScene extends Phaser.Scene {
 
     this.drawHarmonicWaveform(time / 1000);
 
-    if (this.isBriefingActive) {
+    if (this.isBriefingActive || this.isPaused) {
       return;
     }
 
@@ -1111,9 +1118,91 @@ export class WorkshopScene extends Phaser.Scene {
     });
   }
 
+  togglePause() {
+    if (this.isBriefingActive || this.workshopState?.isFinished || this.transitionScheduled) {
+      return;
+    }
+    if (this.isPaused) {
+      this.resumeGame();
+    } else {
+      this.pauseGame();
+    }
+  }
+
+  pauseGame() {
+    if (this.isPaused) return;
+    this.isPaused = true;
+    this.tweens.pauseAll();
+    soundManager.playTick?.(380);
+
+    const { WIDTH, HEIGHT } = GAME_DIMENSIONS;
+    const backdrop = this.add
+      .rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x0f1116, 0.78)
+      .setDepth(200)
+      .setInteractive();
+
+    const panel = this.add
+      .rectangle(WIDTH / 2, HEIGHT / 2, 420, 320, PALETTE_NUM.DEEP_PANEL, 0.98)
+      .setStrokeStyle(3, PALETTE_NUM.WARM_COPPER)
+      .setDepth(201);
+
+    const title = this.add
+      .text(WIDTH / 2, HEIGHT / 2 - 110, 'WORKSHOP PAUSED', {
+        fontFamily: 'Georgia, serif',
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color: PALETTE_HEX.WARM_GOLD
+      })
+      .setOrigin(0.5)
+      .setDepth(202);
+
+    this.pauseElements.push(backdrop, panel, title);
+
+    const addPauseBtn = (yOffset, label, onClick) => {
+      const btnBg = this.add
+        .rectangle(WIDTH / 2, HEIGHT / 2 + yOffset, 260, 44, PALETTE_NUM.MIDNIGHT_NAVY, 1)
+        .setStrokeStyle(2, PALETTE_NUM.WARM_COPPER)
+        .setDepth(202)
+        .setInteractive({ useHandCursor: true });
+
+      const btnText = this.add
+        .text(WIDTH / 2, HEIGHT / 2 + yOffset, label, {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '16px',
+          fontStyle: 'bold',
+          color: PALETTE_HEX.PURE_WHITE
+        })
+        .setOrigin(0.5)
+        .setDepth(203);
+
+      btnBg.on('pointerover', () => btnBg.setStrokeStyle(2, PALETTE_NUM.ELECTRIC_CYAN));
+      btnBg.on('pointerout', () => btnBg.setStrokeStyle(2, PALETTE_NUM.WARM_COPPER));
+      btnBg.on('pointerdown', () => {
+        soundManager.playTick?.(480);
+        onClick();
+      });
+
+      this.pauseElements.push(btnBg, btnText);
+    };
+
+    addPauseBtn(-30, 'RESUME', () => this.resumeGame());
+    addPauseBtn(30, 'RESTART LEVEL', () => this.restartCurrentLevel(true));
+    addPauseBtn(90, 'RETURN TO MENU', () => this.scene.start(SCENE_KEYS.TITLE));
+  }
+
+  resumeGame() {
+    if (!this.isPaused) return;
+    this.isPaused = false;
+    this.tweens.resumeAll();
+    this.pauseElements.forEach((el) => el.destroy());
+    this.pauseElements = [];
+    soundManager.playTick?.(520);
+  }
+
   cleanup() {
     this.unsubscribers.forEach((unsubscribe) => unsubscribe());
     this.unsubscribers = [];
+    this.tweens.killAll();
     this.collisionSystem.reset();
     if (this.hud) {
       this.hud.destroy();
@@ -1125,6 +1214,8 @@ export class WorkshopScene extends Phaser.Scene {
     }
     this.briefingElements.forEach((el) => el.destroy());
     this.briefingElements = [];
+    this.pauseElements.forEach((el) => el.destroy());
+    this.pauseElements = [];
     this.carriages.forEach((c) => {
       c.sprite.destroy();
       c.shieldRing.destroy();

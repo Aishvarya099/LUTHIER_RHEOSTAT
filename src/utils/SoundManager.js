@@ -4,15 +4,50 @@
  * collision warnings, rheostat interaction audio, and victory fanfares,
  * with master volume and mute controls.
  */
+const AUDIO_STORAGE_KEY = 'g1605_luthier_rheostat_audio_v1';
+
 class SoundManager {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
     this.ambienceNodes = null;
-    this.muted = false;
-    this.volume = 0.75;
+    const saved = this.loadSettings();
+    this.muted = saved.muted;
+    this.volume = saved.volume;
     this.lastTickAt = 0;
     this.lastWarningAt = 0;
+  }
+
+  loadSettings() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const raw = window.localStorage.getItem(AUDIO_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const vol = Number(parsed.volume);
+          return {
+            muted: Boolean(parsed.muted),
+            volume: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : 0.75
+          };
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return { muted: false, volume: 0.75 };
+  }
+
+  saveSettings() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(
+          AUDIO_STORAGE_KEY,
+          JSON.stringify({ muted: this.muted, volume: this.volume })
+        );
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   ensureContext() {
@@ -44,6 +79,7 @@ class SoundManager {
   setVolume(value) {
     const clamped = Math.max(0, Math.min(1, Number(value) || 0));
     this.volume = clamped;
+    this.saveSettings();
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(
         this.muted ? 0 : this.volume,
@@ -60,6 +96,7 @@ class SoundManager {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    this.saveSettings();
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(
         this.muted ? 0 : this.volume,

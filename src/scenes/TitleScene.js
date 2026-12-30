@@ -683,20 +683,35 @@ export class TitleScene extends Phaser.Scene {
       }
     );
 
+    const resetBtn = this.createModalButton(
+      WIDTH / 2,
+      HEIGHT / 2 + 65,
+      210,
+      38,
+      'RESET PROGRESS',
+      () => {
+        progressionState.resetProgress();
+        const labelObj = resetBtn.list[1];
+        if (labelObj) {
+          labelObj.setText('PROGRESS RESET!');
+        }
+      }
+    );
+
     const noteText = this.add
       .text(
         WIDTH / 2,
-        HEIGHT / 2 + 78,
-        'Audio uses Web Audio synthesis for rheostat ticks, ambience & calibration chimes.',
+        HEIGHT / 2 + 112,
+        'Audio & progression are saved automatically to localStorage.',
         {
           fontFamily: 'Consolas, monospace',
-          fontSize: '13px',
+          fontSize: '12px',
           color: MENU_COLORS.MUTED_SILVER_HEX
         }
       )
       .setOrigin(0.5);
 
-    modal.add([audioLabel, muteBtn, volLabel, volValue, volDownBtn, volUpBtn, noteText]);
+    modal.add([audioLabel, muteBtn, volLabel, volValue, volDownBtn, volUpBtn, resetBtn, noteText]);
   }
 
   openCreditsModal() {

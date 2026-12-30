@@ -13,7 +13,9 @@ export class ProgressionState {
     return {
       highestUnlockedLevel: 1,
       completedLevels: [],
-      bestScores: {}
+      completedObjectives: {},
+      bestScores: {},
+      bestTimes: {}
     };
   }
 
@@ -36,9 +38,17 @@ export class ProgressionState {
           return {
             highestUnlockedLevel,
             completedLevels,
+            completedObjectives:
+              parsed.completedObjectives && typeof parsed.completedObjectives === 'object'
+                ? parsed.completedObjectives
+                : {},
             bestScores:
               parsed.bestScores && typeof parsed.bestScores === 'object'
                 ? parsed.bestScores
+                : {},
+            bestTimes:
+              parsed.bestTimes && typeof parsed.bestTimes === 'object'
+                ? parsed.bestTimes
                 : {}
           };
         }
@@ -78,7 +88,11 @@ export class ProgressionState {
     return this.data.bestScores[Number(levelId)] ?? 0;
   }
 
-  recordLevelCompletion(levelId, score) {
+  getBestTime(levelId) {
+    return this.data.bestTimes[Number(levelId)] ?? null;
+  }
+
+  recordLevelCompletion(levelId, score, completionTimeSeconds = null, objectives = null) {
     const numericId = Number(levelId);
     if (!Number.isFinite(numericId) || numericId < 1) {
       return;
@@ -92,6 +106,18 @@ export class ProgressionState {
     const previousBest = this.data.bestScores[numericId] ?? 0;
     if (score > previousBest) {
       this.data.bestScores[numericId] = score;
+    }
+    if (Number.isFinite(completionTimeSeconds) && completionTimeSeconds >= 0) {
+      const prevTime = this.data.bestTimes[numericId];
+      if (prevTime == null || completionTimeSeconds < prevTime) {
+        this.data.bestTimes[numericId] = Math.round(completionTimeSeconds * 10) / 10;
+      }
+    }
+    if (objectives && typeof objectives === 'object') {
+      this.data.completedObjectives[numericId] = {
+        ...(this.data.completedObjectives[numericId] || {}),
+        ...objectives
+      };
     }
     this.save();
   }

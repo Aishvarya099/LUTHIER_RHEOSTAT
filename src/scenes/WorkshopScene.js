@@ -78,8 +78,12 @@ export class WorkshopScene extends Phaser.Scene {
     this.transitionScheduled = false;
     this.isBriefingActive = !data.skipBriefing;
     this.isPaused = false;
+    this.gyroRings = [];
+    this.scanningBeams = [];
+    this.resonanceCrystals = [];
 
     this.drawWorkshopEnvironment();
+    this.createWorkshopEnhancements();
 
     this.mira = new MiraAssistant(
       this,
@@ -848,6 +852,15 @@ export class WorkshopScene extends Phaser.Scene {
       return;
     }
 
+    // Animate rotating gyroscopes & moving calibration beams
+    const dtSec = delta / 1000;
+    for (const gyro of this.gyroRings) {
+      gyro.ring.rotation += gyro.speed * dtSec;
+    }
+    for (const beam of this.scanningBeams) {
+      beam.line.x = beam.baseX + Math.sin(time * 0.0014 + beam.phase) * beam.range;
+    }
+
     if (this.workshopState.isFinished) {
       if (!this.transitionScheduled) {
         this.transitionScheduled = true;
@@ -1197,6 +1210,58 @@ export class WorkshopScene extends Phaser.Scene {
     this.pauseElements.forEach((el) => el.destroy());
     this.pauseElements = [];
     soundManager.playTick?.(520);
+  }
+
+  createWorkshopEnhancements() {
+    // Rotating gyroscope rings in workshop background
+    const gyroCenters = [
+      { x: 96, y: 150, r: 34, speed: 0.9 },
+      { x: 96, y: 150, r: 22, speed: -1.4 },
+      { x: 1184, y: 150, r: 34, speed: -0.9 },
+      { x: 1184, y: 150, r: 22, speed: 1.4 }
+    ];
+    for (const cfg of gyroCenters) {
+      const ring = this.add.graphics({ x: cfg.x, y: cfg.y }).setAlpha(0.28);
+      ring.lineStyle(2, PALETTE_NUM.WARM_COPPER, 1);
+      ring.strokeCircle(0, 0, cfg.r);
+      ring.lineBetween(-cfg.r, 0, -cfg.r + 7, 0);
+      ring.lineBetween(cfg.r - 7, 0, cfg.r, 0);
+      this.gyroRings.push({ ring, speed: cfg.speed });
+    }
+
+    // Moving calibration beams across the conveyor bay
+    const beamConfigs = [
+      { baseX: 460, range: 110, phase: 0, color: PALETTE_NUM.ELECTRIC_CYAN },
+      { baseX: 760, range: 95, phase: Math.PI, color: PALETTE_NUM.WARM_COPPER }
+    ];
+    for (const b of beamConfigs) {
+      const line = this.add
+        .rectangle(b.baseX, 466, 3, 148, b.color, 0.12)
+        .setDepth(1);
+      this.scanningBeams.push({ line, baseX: b.baseX, range: b.range, phase: b.phase });
+    }
+
+    // Glowing harmonic resonance crystals near the calibration gate
+    const crystalPositions = [
+      { x: CONVEYOR_LAYOUT.GATE_X - 42, y: 404 },
+      { x: CONVEYOR_LAYOUT.GATE_X + 42, y: 404 }
+    ];
+    for (const pos of crystalPositions) {
+      const crystal = this.add
+        .polygon(pos.x, pos.y, [0, -12, 8, 0, 0, 12, -8, 0], PALETTE_NUM.ELECTRIC_CYAN, 0.65)
+        .setStrokeStyle(1.5, PALETTE_NUM.PURE_WHITE, 0.8);
+      this.tweens.add({
+        targets: crystal,
+        alpha: 0.25,
+        scaleX: 1.15,
+        scaleY: 1.15,
+        duration: 1300,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      });
+      this.resonanceCrystals.push(crystal);
+    }
   }
 
   cleanup() {

@@ -52,6 +52,30 @@ export const LEVEL_DEFINITIONS = Object.freeze([
     obstacleColumns: Object.freeze([340, 820]),
     obstacleSpeed: 0.95,
     conveyorSpeedScale: 0.85
+  }),
+  ...Array.from({ length: 18 }, (_, index) => {
+    const id = index + 3;
+    const isHigh = id % 2 === 0;
+    const targetOhms = Math.min(95, 25 + ((id * 11) % 68));
+    const initialOhms = Math.max(10, Math.min(90, targetOhms + (isHigh ? -28 : 26)));
+    return Object.freeze({
+      id,
+      code: `LV-${String(id).padStart(2, '0')}`,
+      name: `Harmonic Phase ${id}`,
+      defaultRoomState: isHigh
+        ? ROOM_FRICTION_STATES.HIGH_FRICTION
+        : ROOM_FRICTION_STATES.ZERO_FRICTION,
+      initialOhms,
+      targetOhms,
+      toleranceOhms: id >= 12 ? 1 : 2,
+      targetDeliveries: Math.min(12, 5 + Math.floor(id / 2)),
+      timeLimitSeconds: Math.max(75, 120 - (id - 2) * 2),
+      spawnIntervalMs: Math.max(1850, 3100 - (id - 2) * 65),
+      obstacleCount: Math.min(4, 2 + Math.floor((id - 1) / 5)),
+      obstacleSpeed: Number((0.95 + (id - 2) * 0.04).toFixed(2)),
+      conveyorSpeedScale: Number((0.9 + (id - 2) * 0.025).toFixed(2)),
+      crystalQuota: Math.min(8, 2 + Math.floor(id / 3))
+    });
   })
 ]);
 

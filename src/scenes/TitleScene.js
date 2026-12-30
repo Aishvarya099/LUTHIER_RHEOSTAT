@@ -510,72 +510,64 @@ export class TitleScene extends Phaser.Scene {
   }
 
   openLevelSelectionModal() {
-    const modal = this.createModalShell('LEVEL SELECTION', 720, 440);
+    const modal = this.createModalShell('LEVEL SELECTION (20 PHASES)', 980, 540);
     const { WIDTH, HEIGHT } = GAME_DIMENSIONS;
+
+    const cols = 5;
+    const cellW = 174;
+    const cellH = 84;
+    const startX = WIDTH / 2 - ((cols - 1) * cellW) / 2;
+    const startY = HEIGHT / 2 - 132;
 
     LEVEL_DEFINITIONS.forEach((level, idx) => {
       const unlocked = progressionState.isLevelUnlocked(level.id);
-      const cardX = WIDTH / 2 + (idx === 0 ? -165 : 165);
-      const cardY = HEIGHT / 2 - 10;
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const cardX = startX + col * cellW;
+      const cardY = startY + row * (cellH + 10);
 
       const card = this.add.container(cardX, cardY);
       const cardBg = this.add
-        .rectangle(0, 0, 290, 210, MENU_COLORS.ELEPHANT_PANEL, 0.95)
-        .setStrokeStyle(2.5, unlocked ? MENU_COLORS.COPPER : 0x555a66, 1);
+        .rectangle(0, 0, cellW - 10, cellH, MENU_COLORS.ELEPHANT_PANEL, 0.95)
+        .setStrokeStyle(2, unlocked ? MENU_COLORS.COPPER : 0x555a66, 1);
 
       const codeText = this.add
-        .text(0, -68, level.code, {
+        .text(0, -22, level.code, {
           fontFamily: 'Consolas, monospace',
-          fontSize: '15px',
+          fontSize: '14px',
+          fontStyle: 'bold',
           color: unlocked ? MENU_COLORS.COPPER_LIGHT_HEX : '#7A808E'
         })
         .setOrigin(0.5);
 
-      const nameText = this.add
-        .text(0, -34, level.name, {
-          fontFamily: 'Segoe UI, sans-serif',
-          fontSize: '20px',
-          fontStyle: 'bold',
-          color: unlocked ? MENU_COLORS.IVORY_HEX : '#7A808E',
-          align: 'center',
-          wordWrap: { width: 250 }
+      const infoText = this.add
+        .text(0, 2, `${level.targetOhms} Ω • ${level.targetDeliveries} Del`, {
+          fontFamily: 'Consolas, monospace',
+          fontSize: '12px',
+          color: unlocked ? MENU_COLORS.IVORY_HEX : '#7A808E'
         })
         .setOrigin(0.5);
 
-      const infoText = this.add
-        .text(
-          0,
-          18,
-          `Target: ${level.targetOhms} Ω\nDeliveries: ${level.targetDeliveries}`,
-          {
-            fontFamily: 'Consolas, monospace',
-            fontSize: '14px',
-            color: MENU_COLORS.MUTED_SILVER_HEX,
-            align: 'center'
-          }
-        )
-        .setOrigin(0.5);
-
       const statusText = this.add
-        .text(0, 74, unlocked ? 'CLICK TO LAUNCH' : 'LOCKED (CLEAR LV-01)', {
+        .text(0, 24, unlocked ? 'PLAY' : 'LOCKED', {
           fontFamily: 'Segoe UI, sans-serif',
-          fontSize: '13px',
+          fontSize: '11px',
           fontStyle: 'bold',
           color: unlocked ? PALETTE_HEX.SAGE_SAFE : PALETTE_HEX.CORAL_ALERT
         })
         .setOrigin(0.5);
 
-      card.add([cardBg, codeText, nameText, infoText, statusText]);
+      card.add([cardBg, codeText, infoText, statusText]);
       if (unlocked) {
-        card.setSize(290, 210);
+        card.setSize(cellW - 10, cellH);
         card.setInteractive({ useHandCursor: true });
         card.on('pointerover', () => {
           cardBg.setFillStyle(MENU_COLORS.ELEPHANT_HOVER, 1);
-          cardBg.setStrokeStyle(2.5, MENU_COLORS.COPPER_LIGHT, 1);
+          cardBg.setStrokeStyle(2, MENU_COLORS.COPPER_LIGHT, 1);
         });
         card.on('pointerout', () => {
           cardBg.setFillStyle(MENU_COLORS.ELEPHANT_PANEL, 0.95);
-          cardBg.setStrokeStyle(2.5, MENU_COLORS.COPPER, 1);
+          cardBg.setStrokeStyle(2, MENU_COLORS.COPPER, 1);
         });
         card.on('pointerdown', () => {
           this.closeModal();

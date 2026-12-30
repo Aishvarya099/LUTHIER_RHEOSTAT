@@ -81,6 +81,10 @@ export class WorkshopScene extends Phaser.Scene {
     this.gyroRings = [];
     this.scanningBeams = [];
     this.resonanceCrystals = [];
+    this.cosmicStars = [];
+    this.glowParticles = [];
+    this.lightningOverlay = null;
+    this.nextLightningAt = 0;
 
     this.drawWorkshopEnvironment();
     this.createWorkshopEnhancements();
@@ -861,6 +865,35 @@ export class WorkshopScene extends Phaser.Scene {
       beam.line.x = beam.baseX + Math.sin(time * 0.0014 + beam.phase) * beam.range;
     }
 
+    // Animate moving cosmic stars & glowing particles
+    for (const star of this.cosmicStars) {
+      star.dot.x -= star.speed * dtSec;
+      if (star.dot.x < -4) {
+        star.dot.x = GAME_DIMENSIONS.WIDTH + 4;
+        star.dot.y = Phaser.Math.Between(70, 560);
+      }
+    }
+    for (const p of this.glowParticles) {
+      p.dot.y -= p.speedY * dtSec;
+      p.dot.x += Math.sin(time * 0.002 + p.phase) * 8 * dtSec;
+      if (p.dot.y < 68) {
+        p.dot.y = 564;
+        p.dot.x = Phaser.Math.Between(20, GAME_DIMENSIONS.WIDTH - 20);
+      }
+    }
+
+    // Dynamic lightning flash
+    if (this.lightningOverlay && time >= this.nextLightningAt) {
+      this.nextLightningAt = time + Phaser.Math.Between(4200, 8800);
+      this.lightningOverlay.setAlpha(0.16);
+      this.tweens.add({
+        targets: this.lightningOverlay,
+        alpha: 0,
+        duration: 240,
+        ease: 'Quad.easeOut'
+      });
+    }
+
     if (this.workshopState.isFinished) {
       if (!this.transitionScheduled) {
         this.transitionScheduled = true;
@@ -1262,6 +1295,48 @@ export class WorkshopScene extends Phaser.Scene {
       });
       this.resonanceCrystals.push(crystal);
     }
+
+    // Moving cosmic stars
+    for (let i = 0; i < 36; i += 1) {
+      const dot = this.add.circle(
+        Phaser.Math.Between(10, GAME_DIMENSIONS.WIDTH - 10),
+        Phaser.Math.Between(70, 560),
+        Phaser.Math.FloatBetween(0.8, 1.8),
+        PALETTE_NUM.PURE_WHITE,
+        Phaser.Math.FloatBetween(0.15, 0.45)
+      );
+      this.cosmicStars.push({ dot, speed: Phaser.Math.FloatBetween(8, 24) });
+    }
+
+    // Glowing workshop/cosmic particles
+    for (let i = 0; i < 16; i += 1) {
+      const color = i % 2 === 0 ? PALETTE_NUM.ELECTRIC_CYAN : PALETTE_NUM.LAVENDER;
+      const dot = this.add.circle(
+        Phaser.Math.Between(20, GAME_DIMENSIONS.WIDTH - 20),
+        Phaser.Math.Between(80, 560),
+        Phaser.Math.FloatBetween(1.5, 3.0),
+        color,
+        Phaser.Math.FloatBetween(0.18, 0.38)
+      );
+      this.glowParticles.push({
+        dot,
+        speedY: Phaser.Math.FloatBetween(10, 22),
+        phase: Phaser.Math.FloatBetween(0, Math.PI * 2)
+      });
+    }
+
+    // Dynamic lightning flash overlay
+    this.lightningOverlay = this.add
+      .rectangle(
+        GAME_DIMENSIONS.WIDTH / 2,
+        GAME_DIMENSIONS.HEIGHT / 2,
+        GAME_DIMENSIONS.WIDTH,
+        GAME_DIMENSIONS.HEIGHT,
+        PALETTE_NUM.ELECTRIC_CYAN,
+        0
+      )
+      .setDepth(0);
+    this.nextLightningAt = 3500;
   }
 
   cleanup() {
